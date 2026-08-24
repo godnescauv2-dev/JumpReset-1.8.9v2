@@ -4,51 +4,54 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 public class JumpResetListener {
 
     private final Minecraft mc = Minecraft.getMinecraft();
 
-    private boolean wasHurt = false;
-
     @SubscribeEvent
-    public void onClientTick(TickEvent.ClientTickEvent event) {
-
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+    public void onPlayerHurt(LivingHurtEvent event) {
 
         if (mc.thePlayer == null || mc.theWorld == null) {
             return;
         }
 
+        if (!(event.entityLiving instanceof EntityPlayer)) {
+            return;
+        }
+
+        if (event.entityLiving != mc.thePlayer) {
+            return;
+        }
+
         EntityPlayer player = mc.thePlayer;
 
-        boolean hurt = player.hurtTime > 0;
-
         /*
-         * Detecta o início do dano.
+         * Só tenta o jump reset enquanto o jogador
+         * estiver no chão.
          */
-        if (hurt && !wasHurt) {
-
-            KeyBinding.setKeyBindState(
-                    mc.gameSettings.keyBindJump.getKeyCode(),
-                    true
-            );
+        if (!player.onGround) {
+            return;
         }
 
         /*
-         * Libera o botão de pulo quando o dano termina.
+         * Aciona o pulo imediatamente após o evento
+         * de dano ser recebido.
          */
-        if (!hurt) {
+        KeyBinding.setKeyBindState(
+                mc.gameSettings.keyBindJump.getKeyCode(),
+                true
+        );
 
-            KeyBinding.setKeyBindState(
-                    mc.gameSettings.keyBindJump.getKeyCode(),
-                    false
-            );
-        }
-
-        wasHurt = hurt;
+        /*
+         * O pulo é processado pelo próprio Minecraft.
+         * Liberamos a tecla imediatamente para não
+         * deixar o botão artificialmente pressionado.
+         */
+        KeyBinding.setKeyBindState(
+                mc.gameSettings.keyBindJump.getKeyCode(),
+                false
+        );
     }
 }
